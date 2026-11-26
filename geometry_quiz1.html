@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>기하 멘토링 학습 & 퀴즈 웹앱</title>
+    <!-- MathJax 수식 렌더링 설정 -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['\\(', '\\)'], ['$', '$']],
+                displayMath: [['\\[', '\\]'], ['$$', '$$']]
+            }
+        };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js" async></script>
+    <style>
+        :root {
+            --primary: #4f46e5;
+            --primary-hover: #4338ca;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-color: #1e293b;
+            --border-color: #cbd5e1;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+        header h1 {
+            color: var(--primary);
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+        }
+        header p {
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+        /* 탭 내비게이션 */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background-color: #e2e8f0;
+            color: #475569;
+            transition: all 0.2s;
+        }
+        .tab-btn.active {
+            background-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+        }
+        /* 컨텐츠 패널 */
+        .panel {
+            display: none;
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+            margin-bottom: 20px;
+        }
+        .panel.active {
+            display: block;
+        }
+        /* 개념 학습 스타일 */
+        .concept-section h3 {
+            color: var(--primary);
+            margin-bottom: 12px;
+            font-size: 1.3rem;
+            border-bottom: 2px solid #e0e7ff;
+            padding-bottom: 6px;
+        }
+        .concept-box {
+            background: #f1f5f9;
+            border-left: 4px solid var(--primary);
+            padding: 14px;
+            margin-bottom: 16px;
+            border-radius: 0 8px 8px 0;
+        }
+        .concept-box h4 {
+            margin-bottom: 6px;
+            color: #334155;
+        }
+        /* 퀴즈 스타일 */
+        .quiz-container {
+            margin-bottom: 20px;
+        }
+        .question-title {
+            font-size: 1.15rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .option-item {
+            padding: 12px 16px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: white;
+            font-size: 1rem;
+        }
+        .option-item:hover {
+            border-color: var(--primary);
+            background: #eef2ff;
+        }
+        .option-item.selected {
+            border-color: var(--primary);
+            background: #eef2ff;
+            font-weight: 600;
+        }
+        .option-item.correct {
+            border-color: #22c55e;
+            background: #f0fdf4;
+            color: #15803d;
+        }
+        .option-item.incorrect {
+            border-color: #ef4444;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        .option-num {
+            display: inline-block;
+            min-width: 1.6em;
+            font-weight: 600;
+        }
+        .feedback {
+            display: none;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 0.98rem;
+        }
+        .feedback.show { display: block; }
+        .feedback.ok { background: #f0fdf4; border: 1px solid #86efac; color: #166534; }
+        .feedback.no { background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; }
+        .quiz-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 10px 22px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            background: var(--primary);
+            color: #fff;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .btn:disabled { background: #cbd5e1; cursor: not-allowed; }
+        .btn.secondary { background: #e2e8f0; color: #334155; }
+        .btn.secondary:hover { background: #cbd5e1; }
+        .progress-text { color: #64748b; font-size: 0.95rem; margin-bottom: 6px; }
+        .result-box { text-align: center; padding: 20px 0; }
+        .result-box .score { font-size: 2.4rem; font-weight: 700; color: var(--primary); margin: 10px 0; }
+
+        /* ===== 깨짐 방지 (수식/긴 문장) ===== */
+        .question-title, .option-item, .concept-box, .feedback {
+            overflow-wrap: anywhere;
+            word-break: keep-all;
+            min-width: 0;
+        }
+        .question-title, .option-item, .concept-box, .feedback, .panel {
+            max-width: 100%;
+        }
+        mjx-container {
+            max-width: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+        }
+        mjx-container[display="true"] { margin: 0.8em 0 !important; }
+        @media (max-width: 600px) {
+            body { padding: 12px; }
+            .panel { padding: 16px; }
+            .question-title { font-size: 1.05rem; }
+        }
+
+        ul { margin: 6px 0 0 1.3em; }
+        ul li { margin: 4px 0; overflow-wrap: anywhere; }
+        .concept-section h3:not(:first-child) { margin-top: 28px; }
+        .concept-box p { margin-bottom: 6px; }
+
+        /* 손필기 칸 */
+        .pad-wrap { margin-top: 24px; border-top: 2px dashed #e2e8f0; padding-top: 16px; }
+        .pad-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .pad-btn { padding: 6px 12px; border: 1px solid var(--border-color); background: #fff; border-radius: 6px; cursor: pointer; font-size: 0.9rem; }
+        .pad-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .pad-label { font-size: 0.9rem; color: #475569; display: inline-flex; align-items: center; gap: 4px; }
+        #pad-color { width: 34px; height: 30px; border: 1px solid var(--border-color); border-radius: 6px; padding: 0; background: #fff; }
+        #pad {
+            display: block;
+            width: 100%;
+            height: 480px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            background-color: #fff;
+            background-image: linear-gradient(#e8edf5 1px, transparent 1px);
+            background-size: 100% 32px;
+            touch-action: none;       /* 펜/터치 시 화면 스크롤 방지 */
+            cursor: crosshair;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>기하 멘토링 학습 &amp; 퀴즈</h1>
+            <p>평면벡터의 내적 개념을 학습하고 퀴즈로 확인해 보세요.</p>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="concept">개념 학습</button>
+            <button class="tab-btn" data-tab="quiz">퀴즈</button>
+        </div>
+
+        <!-- 개념 학습 -->
+        <section id="concept" class="panel active concept-section">
+            <h3>단원 1: 벡터의 내적</h3>
+
+            <div class="concept-box">
+                <h4>1. 벡터의 내적의 정의</h4>
+                <p>영벡터가 아닌 두 벡터 \(\vec{a}, \vec{b}\)가 이루고 있는 각의 크기를 \(\theta\) (\(0^\circ \le \theta \le 180^\circ\))라 할 때,</p>
+                <ul>
+                    <li>\(0^\circ \le \theta < 90^\circ\): \(\vec{a} \cdot \vec{b} = |\vec{a}||\vec{b}| \cos \theta\)</li>
+                    <li>\(90^\circ < \theta \le 180^\circ\): \(\vec{a} \cdot \vec{b} = -|\vec{a}||\vec{b}| \cos(180^\circ - \theta)\)</li>
+                </ul>
+            </div>
+
+            <div class="concept-box">
+                <h4>2. 성분으로 나타낸 내적 및 수직·각도 조건</h4>
+                <ul>
+                    <li>평면벡터 \(\vec{a} = (a_1, a_2), \vec{b} = (b_1, b_2)\) 이면 \(\vec{a} \cdot \vec{b} = a_1 b_1 + a_2 b_2\)</li>
+                    <li>공간벡터 \(\vec{a} = (a_1, a_2, a_3), \vec{b} = (b_1, b_2, b_3)\) 이면 \(\vec{a} \cdot \vec{b} = a_1 b_1 + a_2 b_2 + a_3 b_3\)</li>
+                    <li><strong>수직 조건:</strong> \(\vec{a} \perp \vec{b} \iff \vec{a} \cdot \vec{b} = 0\) (\(a_1 b_1 + a_2 b_2 + a_3 b_3 = 0\))</li>
+                </ul>
+            </div>
+
+            <h3>단원 2: 직선과 평면의 방정식</h3>
+
+            <div class="concept-box">
+                <h4>1. 방향벡터를 이용한 직선의 방정식</h4>
+                <p>점 \(A(x_1, y_1, z_1)\)을 지나고 방향벡터가 \(\vec{u} = (u_1, u_2, u_3)\)인 직선의 방정식:</p>
+                <p>\[ \frac{x - x_1}{u_1} = \frac{y - y_1}{u_2} = \frac{z - z_1}{u_3} \quad (u_1, u_2, u_3 \neq 0) \]</p>
+            </div>
+
+            <div class="concept-box">
+                <h4>2. 법선벡터를 이용한 평면의 방정식</h4>
+                <p>점 \(A(x_1, y_1, z_1)\)을 지나고 법선벡터가 \(\vec{n} = (a, b, c)\)인 평면의 방정식:</p>
+                <p>\[ a(x - x_1) + b(y - y_1) + c(z - z_1) = 0 \quad (\text{또는 } ax + by + cz + d = 0) \]</p>
+                <ul>
+                    <li><strong>점과 평면 사이의 거리:</strong> 점 \((x_1, y_1, z_1)\)과 평면 \(ax + by + cz + d = 0\) 사이의 거리 \(d\)는</li>
+                </ul>
+                <p>\[ d = \frac{|ax_1 + by_1 + cz_1 + d|}{\sqrt{a^2 + b^2 + c^2}} \]</p>
+            </div>
+        </section>
+
+        <!-- 퀴즈 -->
+        <section id="quiz" class="panel">
+            <div id="quiz-body"></div>
+
+            <!-- 손필기 칸 -->
+            <div class="pad-wrap">
+                <div class="pad-toolbar">
+                    <strong>✍️ 풀이 노트</strong>
+                    <button class="pad-btn active" id="tool-pen" type="button">펜</button>
+                    <button class="pad-btn" id="tool-eraser" type="button">지우개</button>
+                    <input type="color" id="pad-color" value="#1e293b" title="색상">
+                    <label class="pad-label">굵기 <input type="range" id="pad-size" min="1" max="12" value="3"></label>
+                    <button class="pad-btn" id="pad-undo" type="button">되돌리기</button>
+                    <button class="pad-btn" id="pad-clear" type="button">전체 지우기</button>
+                    <label class="pad-label"><input type="checkbox" id="pen-only"> 펜만 쓰기(손바닥 방지)</label>
+                </div>
+                <canvas id="pad"></canvas>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: '두 평면벡터 \\(\\vec{a}=(2,-1)\\), \\(\\vec{b}=(3,2)\\)의 내적 \\(\\vec{a}\\cdot\\vec{b}\\)의 값은?',
+                options: ['\\(1\\)', '\\(2\\)', '\\(3\\)', '\\(4\\)', '\\(5\\)'],
+                answer: 3,
+                explain: '\\(\\vec{a}\\cdot\\vec{b} = 2\\times3 + (-1)\\times2 = 6-2 = 4\\)'
+            },
+            {
+                q: '\\(|\\vec{a}|=2\\), \\(|\\vec{b}|=3\\)이고 두 벡터가 이루는 각의 크기가 \\(60^\\circ\\)일 때, \\(\\vec{a}\\cdot\\vec{b}\\)의 값은?',
+                options: ['\\(2\\)', '\\(\\dfrac{5}{2}\\)', '\\(3\\)', '\\(\\dfrac{7}{2}\\)', '\\(4\\)'],
+                answer: 2,
+                explain: '\\(\\vec{a}\\cdot\\vec{b} = |\\vec{a}||\\vec{b}|\\cos 60^\\circ = 2\\times3\\times\\dfrac{1}{2} = 3\\)'
+            },
+            {
+                q: '두 평면벡터 \\(\\vec{a}=(1,k)\\), \\(\\vec{b}=(3,-2)\\)가 서로 수직일 때, 실수 \\(k\\)의 값은?',
+                options: ['\\(1\\)', '\\(\\dfrac{3}{2}\\)', '\\(2\\)', '\\(\\dfrac{5}{2}\\)', '\\(3\\)'],
+                answer: 1,
+                explain: '수직이므로 \\(\\vec{a}\\cdot\\vec{b} = 3-2k = 0\\)에서 \\(k=\\dfrac{3}{2}\\)'
+            },
+            {
+                q: '두 평면벡터 \\(\\vec{a}=(1,0)\\), \\(\\vec{b}=(1,1)\\)이 이루는 각의 크기 \\(\\theta\\)는? (단, \\(0^\\circ\\le\\theta\\le180^\\circ\\))',
+                options: ['\\(30^\\circ\\)', '\\(45^\\circ\\)', '\\(60^\\circ\\)', '\\(90^\\circ\\)', '\\(120^\\circ\\)'],
+                answer: 1,
+                explain: '\\(\\cos\\theta = \\dfrac{1}{1\\times\\sqrt{2}} = \\dfrac{\\sqrt{2}}{2}\\)이므로 \\(\\theta=45^\\circ\\)'
+            },
+            {
+                q: '\\(|\\vec{a}|=2\\), \\(|\\vec{b}|=3\\), \\(\\vec{a}\\cdot\\vec{b}=1\\)일 때, \\(|\\vec{a}+\\vec{b}|\\)의 값은?',
+                options: ['\\(\\sqrt{11}\\)', '\\(\\sqrt{12}\\)', '\\(\\sqrt{13}\\)', '\\(\\sqrt{14}\\)', '\\(\\sqrt{15}\\)'],
+                answer: 4,
+                explain: '\\(|\\vec{a}+\\vec{b}|^2 = 4 + 2\\times1 + 9 = 15\\)이므로 \\(|\\vec{a}+\\vec{b}| = \\sqrt{15}\\)'
+            }
+        ];
+        const NUMS = ['①', '②', '③', '④', '⑤'];
+        let cur = 0, score = 0, selected = null, answered = false;
+
+        // MathJax가 아직 로드되기 전에도 안전하게 렌더링
+        function typeset(el) {
+            const target = el ? [el] : undefined;
+            if (window.MathJax && MathJax.typesetPromise) {
+                if (MathJax.typesetClear && el) MathJax.typesetClear([el]);
+                MathJax.typesetPromise(target).catch(err => console.error(err));
+            } else {
+                setTimeout(() => typeset(el), 100);
+            }
+        }
+
+        const body = document.getElementById('quiz-body');
+
+        function renderQuestion() {
+            const item = questions[cur];
+            selected = null; answered = false;
+            body.innerHTML = `
+                <div class="quiz-container">
+                    <div class="progress-text">문제 ${cur + 1} / ${questions.length}</div>
+                    <div class="question-title">${item.q}</div>
+                    <div class="options-list">
+                        ${item.options.map((o, i) =>
+                            `<div class="option-item" data-i="${i}"><span class="option-num">${NUMS[i]}</span> ${o}</div>`
+                        ).join('')}
+                    </div>
+                    <div class="feedback" id="feedback"></div>
+                    <div class="quiz-actions">
+                        <button class="btn" id="check-btn" disabled>정답 확인</button>
+                        <button class="btn secondary" id="next-btn" style="display:none;">
+                            ${cur === questions.length - 1 ? '결과 보기' : '다음 문제'}
+                        </button>
+                    </div>
+                </div>`;
+
+            body.querySelectorAll('.option-item').forEach(el => {
+                el.addEventListener('click', () => {
+                    if (answered) return;
+                    body.querySelectorAll('.option-item').forEach(x => x.classList.remove('selected'));
+                    el.classList.add('selected');
+                    selected = Number(el.dataset.i);
+                    document.getElementById('check-btn').disabled = false;
+                });
+            });
+            document.getElementById('check-btn').addEventListener('click', checkAnswer);
+            document.getElementById('next-btn').addEventListener('click', () => {
+                if (cur === questions.length - 1) renderResult();
+                else { cur++; renderQuestion(); window.clearPad && clearPad(); }
+            });
+            typeset(body);
+        }
+
+        function checkAnswer() {
+            if (selected === null || answered) return;
+            answered = true;
+            const item = questions[cur];
+            const opts = body.querySelectorAll('.option-item');
+            const fb = document.getElementById('feedback');
+            opts[item.answer].classList.add('correct');
+            if (selected === item.answer) {
+                score++;
+                fb.className = 'feedback show ok';
+                fb.innerHTML = '<strong>정답입니다!</strong><br>' + item.explain;
+            } else {
+                opts[selected].classList.add('incorrect');
+                fb.className = 'feedback show no';
+                fb.innerHTML = '<strong>오답입니다.</strong><br>' + item.explain;
+            }
+            document.getElementById('check-btn').style.display = 'none';
+            document.getElementById('next-btn').style.display = 'inline-block';
+            typeset(fb);
+        }
+
+        function renderResult() {
+            body.innerHTML = `
+                <div class="result-box">
+                    <h3>퀴즈 완료!</h3>
+                    <div class="score">${score} / ${questions.length}</div>
+                    <p>${score === questions.length ? '완벽해요! 🎉' : score >= 3 ? '잘했어요! 개념을 조금만 더 복습해 보세요.' : '개념 학습 탭에서 다시 복습해 보세요.'}</p>
+                    <br>
+                    <button class="btn" id="retry-btn">다시 풀기</button>
+                </div>`;
+            document.getElementById('retry-btn').addEventListener('click', () => {
+                cur = 0; score = 0; renderQuestion(); window.clearPad && clearPad();
+            });
+        }
+
+        // 탭 전환
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+                btn.classList.add('active');
+                const panel = document.getElementById(btn.dataset.tab);
+                panel.classList.add('active');
+                typeset(panel);
+                if (btn.dataset.tab === 'quiz' && window.resizePad) setTimeout(resizePad, 0);
+            });
+        });
+
+
+        // ===== 손필기 =====
+        (function () {
+            const cv = document.getElementById('pad');
+            const ctx = cv.getContext('2d');
+            let strokes = [], drawing = false, cur = null;
+            let tool = 'pen';
+
+            function resize() {
+                const r = cv.getBoundingClientRect();
+                if (!r.width) return;
+                const dpr = window.devicePixelRatio || 1;
+                cv.width = Math.round(r.width * dpr);
+                cv.height = Math.round(r.height * dpr);
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                redraw();
+            }
+            function drawStroke(st) {
+                if (!st.pts.length) return;
+                ctx.save();
+                ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+                if (st.tool === 'eraser') { ctx.globalCompositeOperation = 'destination-out'; ctx.lineWidth = st.size * 5; }
+                else { ctx.strokeStyle = st.color; ctx.lineWidth = st.size; }
+                ctx.beginPath();
+                ctx.moveTo(st.pts[0].x, st.pts[0].y);
+                if (st.pts.length === 1) ctx.lineTo(st.pts[0].x + 0.01, st.pts[0].y);
+                for (let i = 1; i < st.pts.length; i++) ctx.lineTo(st.pts[i].x, st.pts[i].y);
+                ctx.stroke();
+                ctx.restore();
+            }
+            function redraw() {
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                strokes.forEach(drawStroke);
+            }
+            function pos(e) {
+                const r = cv.getBoundingClientRect();
+                return { x: e.clientX - r.left, y: e.clientY - r.top };
+            }
+            cv.addEventListener('pointerdown', e => {
+                if (document.getElementById('pen-only').checked && e.pointerType === 'touch') return;
+                e.preventDefault();
+                cv.setPointerCapture(e.pointerId);
+                drawing = true;
+                const w = e.pointerType === 'pen' && e.pressure ? 0.5 + e.pressure : 1;
+                cur = { tool, color: document.getElementById('pad-color').value,
+                        size: Number(document.getElementById('pad-size').value) * w, pts: [pos(e)] };
+                strokes.push(cur);
+                redraw();
+            });
+            cv.addEventListener('pointermove', e => {
+                if (!drawing) return;
+                e.preventDefault();
+                const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+                (evs.length ? evs : [e]).forEach(ev => cur.pts.push(pos(ev)));
+                redraw();
+            });
+            function end(e) { if (drawing) { drawing = false; cur = null; } }
+            cv.addEventListener('pointerup', end);
+            cv.addEventListener('pointercancel', end);
+            cv.addEventListener('contextmenu', e => e.preventDefault());
+
+            function setTool(t) {
+                tool = t;
+                document.getElementById('tool-pen').classList.toggle('active', t === 'pen');
+                document.getElementById('tool-eraser').classList.toggle('active', t === 'eraser');
+            }
+            document.getElementById('tool-pen').onclick = () => setTool('pen');
+            document.getElementById('tool-eraser').onclick = () => setTool('eraser');
+            document.getElementById('pad-undo').onclick = () => { strokes.pop(); redraw(); };
+            document.getElementById('pad-clear').onclick = () => { strokes = []; redraw(); };
+
+            window.clearPad = () => { strokes = []; redraw(); };   // 다음 문제로 넘어갈 때 호출
+            window.resizePad = resize;
+            window.addEventListener('resize', resize);
+            resize();
+        })();
+
+        renderQuestion();
+    </script>
+</body>
+</html>
